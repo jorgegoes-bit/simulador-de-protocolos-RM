@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Simulador RM | Ponderações Principais | Radiologia</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #eef2f7;
+            margin: 0;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .sim-wrapper {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .top-bar {
+            background: #0b2b38;
+            color: white;
+            padding: 1.2rem 2rem;
+            text-align: center;
+        }
+        .top-bar h1 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 1.8rem;
+        }
+        .top-bar p {
+            margin: 0.3rem 0 0;
+            opacity: 0.85;
+        }
+        .two-columns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            padding: 2rem;
+        }
+        .controls-area {
+            flex: 1.2;
+            min-width: 280px;
+            background: #f9fcff;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+            border: 1px solid #dee9f2;
+        }
+        .controls-area h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 0;
+            margin-bottom: 1.2rem;
+            color: #144e66;
+            border-left: 5px solid #2c8faa;
+            padding-left: 12px;
+        }
+        .param-card {
+            background: #ffffff;
+            border-radius: 1rem;
+            padding: 0.8rem 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #e4edf5;
+        }
+        .param-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            color: #1a5875;
+            margin-bottom: 6px;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin: 8px 0;
+            accent-color: #2c8faa;
+        }
+        .param-value {
+            background: #e6f0f7;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        .seq-selector, .plane-selector {
+            background: #e2f0f7;
+            border-radius: 1rem;
+            padding: 0.8rem 1rem;
+            margin: 1rem 0 0.5rem;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 2rem;
+            border: 1px solid #cbdde9;
+            background: white;
+            font-weight: 500;
+            margin-top: 6px;
+            cursor: pointer;
+        }
+        .plane-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .plane-btn {
+            flex: 1;
+            background: #cbdde9;
+            border: none;
+            padding: 8px 0;
+            border-radius: 60px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #1a4e66;
+        }
+        .plane-btn.active {
+            background: #2c8faa;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .help-note {
+            font-size: 0.75rem;
+            color: #2c6e8a;
+            margin-top: 12px;
+            text-align: center;
+            background: #eef4fa;
+            padding: 8px;
+            border-radius: 20px;
+        }
+        button.reset-button {
+            background: #1e6f8f;
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        button.reset-button:hover {
+            background: #0d516b;
+            transform: scale(0.97);
+        }
+        .result-area {
+            flex: 1.5;
+            min-width: 380px;
+            background: #ffffffea;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        .image-container {
+            background: #0f1219;
+            border-radius: 1.5rem;
+            padding: 12px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: center;
+            min-height: 320px;
+            align-items: center;
+            flex-direction: column;
+        }
+        .rm-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            background: black;
+            display: block;
+        }
+        .contrast-badge {
+            background: #1c5c74;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 60px;
+            display: inline-block;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin: 10px 0;
+        }
+        .sequence-detail {
+            background: #eef2f9;
+            border-radius: 1rem;
+            padding: 12px;
+            text-align: left;
+            font-size: 0.9rem;
+            margin-top: 12px;
+        }
+        footer {
+            background: #e2ecf3;
+            text-align: center;
+            padding: 12px;
+            font-size: 0.7rem;
+            color: #1c5a74;
+        }
+        @media (max-width: 800px) {
+            .two-columns { flex-direction: column; }
+            .result-area { min-width: auto; }
+        }
+        .disabled-slider {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .fallback-text {
+            color: #ccc;
+            background: #1e2a32;
+            padding: 20px;
+            border-radius: 1rem;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .warning-message {
+            background: #332b00;
+            color: #ffdd88;
+            padding: 20px;
+            border-radius: 1rem;
+            text-align: center;
+            border-left: 4px solid #ffaa00;
+        }
+        .weighting-info {
+            font-size: 0.8rem;
+            color: #2c8faa;
+            margin-top: 5px;
+        }
+        .tr-indicator, .te-indicator {
+            font-size: 0.7rem;
+            margin-top: 4px;
+            padding: 2px 6px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .tr-short, .te-short { background: #d4e6f1; color: #1a5875; }
+        .tr-long, .te-long { background: #d5f5e3; color: #1e6f3f; }
+        .param-reference {
+            background: #e8f0fe;
+            border-radius: 12px;
+            padding: 8px;
+            margin-top: 8px;
+            font-size: 0.7rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="sim-wrapper">
+    <div class="top-bar">
+        <h1>🧲 Simulador de Protocolos em RM</h1>
+        <p>Ajuste os parâmetros e visualize as principais ponderações: T1, T2, T2*, STIR, FLAIR, DP</p>
+    </div>
+
+    <div class="two-columns">
+        <!-- COLUNA ESQUERDA: PARÂMETROS + PLANO -->
+        <div class="controls-area">
+            <h3>🎛️ Parâmetros de aquisição</h3>
+            
+            <div class="seq-selector">
+                <label><strong>🔁 Tipo de Sequência</strong></label>
+                <select id="seqType">
+                    <option value="SE">Spin Echo (SE) – T1, T2, DP</option>
+                    <option value="GRE">Gradient Echo (GRE) – T2*, T1</option>
+                    <option value="IR">Inversion Recovery (IR) – STIR, FLAIR</option>
+                </select>
+                <div class="help-note">Cada sequência gera ponderações específicas.</div>
+            </div>
+
+            <div class="plane-selector">
+                <label><strong>🔄 Plano de Corte</strong></label>
+                <div class="plane-buttons">
+                    <button id="planeAxial" class="plane-btn active">Axial</button>
+                    <button id="PlaneSagital" class="plane-btn">Sagital</button>
+                    <button id="PlaneCoronal" class="plane-btn">Coronal</button>
+                </div>
+                <div class="help-note">Plano anatômico da imagem.</div>
+            </div>
+
+            <div class="param-card">
+                <div class="param-header"><span>⏱️ TR (Tempo de Repetição)</span><span>ms</span></div>
+                <input type="range" id="tr" min="50" max="6000" step="5" value="500">
+                <div class="param-value" id="trVal">500 ms</div>
+                <div class="param-reference">📊 Referência: ≤700ms = curto | >700ms = longo</div>
+                <div class="weighting-info" id="trInfo">✅ TR curto (≤700ms) → Ponderação T1</div>
+            </div>
+
+            <div class="param-card">
+                <div class="param-header"><span>📡 TE (Tempo de Eco)</span><span>ms</span></div>
+                <input type="range" id="te" min="10" max="150" step="2" value="20">
+                <div class="param-value" id="teVal">20 ms</div>
+                <div class="param-reference">📊 Referência: ≤60ms = curto | >60ms = longo</div>
+                <div class="weighting-info" id="teInfo">✅ TE curto (≤60ms) → T1/DP | TE longo (>60ms) → T2/T2*</div>
+            </div>
+
+            <div class="param-card" id="tiCard">
+                <div class="param-header"><span>⏳ TI (Tempo de Inversão)</span><span>ms</span></div>
+                <input type="range" id="ti" min="50" max="3000" step="10" value="150">
+                <div class="param-value" id="tiVal">150 ms</div>
+                <div class="param-reference">📊 Referência: ≤700ms = curto (STIR) | >700ms = longo (FLAIR)</div>
+                <div class="help-note" style="margin-top:6px;">TI curto (130-180ms) → STIR | TI longo (2000-2600ms) → FLAIR</div>
+            </div>
+
+            <div class="param-card" id="flipCard">
+                <div class="param-header"><span>📐 Flip Angle (Ângulo de Flip)</span><span>°</span></div>
+                <input type="range" id="flip" min="5" max="90" step="1" value="30">
+                <div class="param-value" id="flipVal">30°</div>
+                <div class="help-note">GRE: Flip baixo (≤30°) → T1 | Flip alto (≥50°) → T2*</div>
+            </div>
+
+            <button id="resetDefault" class="reset-button">🔄 Restaurar valores típicos</button>
+        </div>
+
+        <!-- COLUNA DIREITA: IMAGEM REAL DE RM -->
+        <div class="result-area">
+            <div class="image-container" id="imageContainer">
+                <img id="rmImage" class="rm-image" src="" alt="Imagem de RM">
+            </div>
+            <div id="contrastLabel" class="contrast-badge">⚖️ Ponderação: T1</div>
+            <div id="fullDescription" class="sequence-detail">
+                <strong>🧬 Sequência utilizada:</strong> Spin Echo<br>
+                <strong>📘 Interpretação clínica:</strong> Ponderação T1 - destaque para gordura e anatomia.<br>
+                <strong>🎓 Parâmetros ideais:</strong> TR curto (≤700ms), TE curto (≤60ms)
+            </div>
+            <div style="font-size:0.7rem; margin-top:12px; background:#eef3f9; border-radius:20px; padding:8px;">
+                📁 Imagens esperadas (PNG): <strong>axialt1.png, axialt2.png, axialt2star.png, axialflar.png, axialfatsat.png, axialdp.png</strong>
+            </div>
+        </div>
+    </div>
+    <footer>
+        🧠 <strong>Referência de valores:</strong><br>
+        📊 TR: ≤700ms = curto (T1) | >700ms = longo (T2/DP)<br>
+        📡 TE: ≤60ms = curto (T1/DP) | >60ms = longo (T2/T2*)<br>
+        ⏳ TI: ≤700ms = curto (STIR) | >700ms = longo (FLAIR)<br>
+        ⚠️ TR curto + TE longo = combinação inválida (sinal muito baixo)
+    </footer>
+</div>
+
+<script>
+    // ================= CONFIGURAÇÃO DAS IMAGENS (FORMATO PNG) =================
+    const imageExtension = ".png";
+    
+    const imageMap = {
+        axial: {
+            "T1": "axialt1",
+            "T2": "axialt2",
+            "T2*": "axialt2star",
+            "STIR": "axialfatsat",
+            "FLAIR": "axialflar",
+            "DP": "axialdp"
+        },
+        sagital: {
+            // Adicione quando tiver imagens sagitais
+        },
+        coronal: {
+            // Adicione quando tiver imagens coronais
+        }
+    };
+
+    // ========== LÓGICA DE PONDERAÇÃO COM NOVOS LIMITES ==========
+    const seqSelect = document.getElementById('seqType');
+    const trSlider = document.getElementById('tr');
+    const teSlider = document.getElementById('te');
+    const tiSlider = document.getElementById('ti');
+    const flipSlider = document.getElementById('flip');
+    const trVal = document.getElementById('trVal');
+    const teVal = document.getElementById('teVal');
+    const tiVal = document.getElementById('tiVal');
+    const flipVal = document.getElementById('flipVal');
+    const tiCard = document.getElementById('tiCard');
+    const flipCard = document.getElementById('flipCard');
+    const contrastLabel = document.getElementById('contrastLabel');
+    const fullDescription = document.getElementById('fullDescription');
+    const resetBtn = document.getElementById('resetDefault');
+    const rmImage = document.getElementById('rmImage');
+    const imageContainer = document.getElementById('imageContainer');
+    const trInfo = document.getElementById('trInfo');
+    const teInfo = document.getElementById('teInfo');
+
+    // Botões de plano
+    const btnAxial = document.getElementById('planeAxial');
+    const btnSagital = document.getElementById('PlaneSagital');
+    const btnCoronal = document.getElementById('PlaneCoronal');
+
+    let currentPlane = "axial";
+
+    // Limites definidos pelo usuário
+    const LIMITS = {
+        TR_SHORT: 700,
+        TE_SHORT: 60,
+        TI_SHORT: 700
+    };
+
+    // Atualiza os indicadores visuais
+    function updateIndicators() {
+        const TR = parseFloat(trSlider.value);
+        const TE = parseFloat(teSlider.value);
+        
+        if (TR <= LIMITS.TR_SHORT) {
+            trInfo.innerHTML = '✅ TR curto (≤' + LIMITS.TR_SHORT + 'ms) → Ponderação T1';
+            trInfo.className = 'weighting-info tr-short';
+        } else {
+            trInfo.innerHTML = '✅ TR longo (>' + LIMITS.TR_SHORT + 'ms) → Permite ponderação T2 ou DP';
+            trInfo.className = 'weighting-info tr-long';
+        }
+        
+        if (TE <= LIMITS.TE_SHORT) {
+            teInfo.innerHTML = '✅ TE curto (≤' + LIMITS.TE_SHORT + 'ms) → T1/DP | TE longo (>' + LIMITS.TE_SHORT + 'ms) → T2/T2*';
+            teInfo.className = 'weighting-info te-short';
+        } else {
+            teInfo.innerHTML = '⚠️ TE longo (>' + LIMITS.TE_SHORT + 'ms) → T2/T2* (requer TR longo para T2)';
+            teInfo.className = 'weighting-info te-long';
+        }
+    }
+
+    function updateControlsEnable() {
+        const seq = seqSelect.value;
+        if (seq === 'IR') {
+            tiCard.classList.remove('disabled-slider');
+            tiSlider.disabled = false;
+            flipCard.classList.add('disabled-slider');
+            flipSlider.disabled = true;
+        } else if (seq === 'GRE') {
+            flipCard.classList.remove('disabled-slider');
+            flipSlider.disabled = false;
+            tiCard.classList.add('disabled-slider');
+            tiSlider.disabled = true;
+        } else {
+            flipCard.classList.add('disabled-slider');
+            flipSlider.disabled = true;
+            tiCard.classList.add('disabled-slider');
+            tiSlider.disabled = true;
+        }
+    }
+
+    function updateNumericDisplay() {
+        trVal.innerText = trSlider.value + ' ms';
+        teVal.innerText = teSlider.value + ' ms';
+        tiVal.innerText = tiSlider.value + ' ms';
+        flipVal.innerText = flipSlider.value + '°';
+        updateIndicators();
+    }
+
+    // Função para verificar combinação inválida TR curto + TE longo
+    function isInvalidCombination(seq, TR, TE) {
+        // TR curto (≤700ms) + TE longo (>60ms) = inválido
+        if (TR <= LIMITS.TR_SHORT && TE > LIMITS.TE_SHORT) {
+            return true;
+        }
+        return false;
+    }
+
+    function determineContrastAndDescription() {
+        const seq = seqSelect.value;
+        let TR = parseFloat(trSlider.value);
+        let TE = parseFloat(teSlider.value);
+        let TI = parseFloat(tiSlider.value);
+        let flip = parseFloat(flipSlider.value);
+        let weighting = "", explanation = "", sequenceName = "", idealParams = "";
+        let isInvalid = false;
+
+        // Verifica combinação inválida
+        if (isInvalidCombination(seq, TR, TE)) {
+            isInvalid = true;
+            if (seq === 'SE' || seq === 'GRE') {
+                weighting = "⚠️ COMBINAÇÃO INVÁLIDA";
+                explanation = `TR curto (≤${LIMITS.TR_SHORT}ms) + TE longo (>${LIMITS.TE_SHORT}ms) é uma combinação fisicamente inviável!`;
+                sequenceName = seq === 'SE' ? "Spin Echo (SE)" : "Gradient Echo (GRE)";
+                idealParams = `Para T1: TR ≤${LIMITS.TR_SHORT}ms e TE ≤${LIMITS.TE_SHORT}ms | Para T2: TR >${LIMITS.TR_SHORT}ms e TE >${LIMITS.TE_SHORT}ms`;
+            }
+            return { weighting, explanation, sequenceName, idealParams, isInvalid: true };
+        }
+
+        if (seq === 'SE') {
+            sequenceName = "Spin Echo (SE)";
+            // T1: TR ≤ 700ms e TE ≤ 60ms
+            if (TR <= LIMITS.TR_SHORT && TE <= LIMITS.TE_SHORT) { 
+                weighting = "T1"; 
+                explanation = "Ponderação T1: gordura e substância branca são brilhantes, líquido escuro. Ótimo para anatomia e contraste pós-contraste.";
+                idealParams = `TR curto (≤${LIMITS.TR_SHORT}ms) | TE curto (≤${LIMITS.TE_SHORT}ms)`;
+            }
+            // T2: TR > 700ms e TE > 60ms
+            else if (TR > LIMITS.TR_SHORT && TE > LIMITS.TE_SHORT) { 
+                weighting = "T2"; 
+                explanation = "Ponderação T2: líquidos e edema são brilhantes, gordura escura. Ideal para detectar lesões, edema e patologias.";
+                idealParams = `TR longo (>${LIMITS.TR_SHORT}ms) | TE longo (>${LIMITS.TE_SHORT}ms)`;
+            }
+            // DP: TR > 700ms e TE ≤ 60ms
+            else if (TR > LIMITS.TR_SHORT && TE <= LIMITS.TE_SHORT) { 
+                weighting = "DP"; 
+                explanation = "Densidade de Prótons (DP): equilíbrio entre T1 e T2. Bom para avaliar estruturas como meniscos e cartilagem.";
+                idealParams = `TR longo (>${LIMITS.TR_SHORT}ms) | TE curto (≤${LIMITS.TE_SHORT}ms)`;
+            }
+            else { 
+                weighting = "T1 (parâmetros subótimos)"; 
+                explanation = "Parâmetros em faixa não ideal. Para T1 puro: TR ≤700ms e TE ≤60ms. Para T2: TR >700ms e TE >60ms.";
+                idealParams = `Ajuste TR ≤${LIMITS.TR_SHORT}ms e TE ≤${LIMITS.TE_SHORT}ms para T1 | TR >${LIMITS.TR_SHORT}ms e TE >${LIMITS.TE_SHORT}ms para T2`;
+            }
+        }
+        else if (seq === 'GRE') {
+            sequenceName = "Gradient Echo (GRE)";
+            if (TR <= LIMITS.TR_SHORT && flip <= 30 && TE <= LIMITS.TE_SHORT) { 
+                weighting = "T1"; 
+                explanation = "GRE com ponderação T1: bom para anatomia rápida e contraste pós-contraste.";
+                idealParams = `TR curto (≤${LIMITS.TR_SHORT}ms) | Flip baixo (≤30°) | TE curto (≤${LIMITS.TE_SHORT}ms)`;
+            }
+            else if (flip >= 50 && TE > LIMITS.TE_SHORT) { 
+                weighting = "T2*"; 
+                explanation = "T2* (T2 estrela): sensível a suscetibilidade magnética. Ideal para detectar hemorragia, calcificações e depósitos de ferro.";
+                idealParams = `Flip alto (≥50°) | TE longo (>${LIMITS.TE_SHORT}ms)`;
+            }
+            else { 
+                weighting = "T2*"; 
+                explanation = "GRE com ponderação T2* - aumente o flip angle e o TE para maior efeito T2*.";
+                idealParams = `Flip >50° | TE >${LIMITS.TE_SHORT}ms para T2* | Flip baixo + TR curto para T1`;
+            }
+        }
+        else {
+            sequenceName = "Inversion Recovery (IR)";
+            // STIR: TI curto (≤700ms) e na faixa ideal 130-180ms
+            if (TI <= LIMITS.TI_SHORT && TI >= 130 && TI <= 180) { 
+                weighting = "STIR"; 
+                explanation = "STIR (Short Tau Inversion Recovery): supressão do sinal da gordura. Excelente para caracterizar lesões, edema e processos inflamatórios.";
+                idealParams = `TI curto (130-180ms) - dentro da faixa de supressão de gordura`;
+            }
+            // FLAIR: TI longo (>700ms) e na faixa ideal 2000-2600ms
+            else if (TI > LIMITS.TI_SHORT && TI >= 2000 && TI <= 2600) { 
+                weighting = "FLAIR"; 
+                explanation = "FLAIR (Fluid Attenuated Inversion Recovery): supressão do sinal do líquido cefalorraquidiano. Ideal para lesões periventriculares e desmielinizantes.";
+                idealParams = `TI longo (2000-2600ms) - dentro da faixa de supressão de líquido`;
+            }
+            else if (TI <= LIMITS.TI_SHORT && TI < 130) {
+                weighting = "STIR (TI muito curto)"; 
+                explanation = "TI muito curto - a supressão pode não ser eficaz. Ajuste para 130-180ms para STIR ideal.";
+                idealParams = "TI 130-180ms para STIR | TI 2000-2600ms para FLAIR";
+            }
+            else if (TI > LIMITS.TI_SHORT && TI < 2000) {
+                weighting = "FLAIR (TI insuficiente)"; 
+                explanation = "TI longo mas abaixo da faixa ideal de FLAIR (2000-2600ms). Aumente o TI para supressão adequada do líquido.";
+                idealParams = "TI 2000-2600ms para FLAIR";
+            }
+            else { 
+                weighting = "STIR/FLAIR"; 
+                explanation = "Ajuste o TI para obter a supressão desejada: 130-180ms para STIR (supressão de gordura), 2000-2600ms para FLAIR (supressão de líquido).";
+                idealParams = "TI 130-180ms = STIR | TI 2000-2600ms = FLAIR";
+            }
+        }
+        return { weighting, explanation, sequenceName, idealParams, isInvalid: false };
+    }
+
+    // Função para atualizar a imagem
+    function updateImage(plane, weighting, isInvalid) {
+        const existingFallback = imageContainer.querySelector('.fallback-text');
+        const existingWarning = imageContainer.querySelector('.warning-message');
+        if (existingFallback) existingFallback.remove();
+        if (existingWarning) existingWarning.remove();
+        
+        if (isInvalid) {
+            rmImage.style.display = 'none';
+            const warningDiv = document.createElement('div');
+            warningDiv.className = 'warning-message';
+            warningDiv.innerHTML = `
+                <strong>⚠️ COMBINAÇÃO DE PARÂMETROS INVÁLIDA!</strong><br><br>
+                <strong>TR curto (≤${LIMITS.TR_SHORT}ms) + TE longo (>${LIMITS.TE_SHORT}ms)</strong> NÃO produz uma imagem diagnóstica útil!<br><br>
+                📉 <strong>Por quê?</strong><br>
+                • TR curto → pouca recuperação longitudinal dos spins<br>
+                • TE longo → perda excessiva de sinal por decaimento T2<br>
+                • Resultado: sinal extremamente baixo (imagem escura) sem contraste<br><br>
+                ✅ <strong>Solução:</strong><br>
+                • Para T1: use TR curto (≤${LIMITS.TR_SHORT}ms) + TE curto (≤${LIMITS.TE_SHORT}ms)<br>
+                • Para T2: use TR longo (>${LIMITS.TR_SHORT}ms) + TE longo (>${LIMITS.TE_SHORT}ms)<br>
+                • Para DP: use TR longo (>${LIMITS.TR_SHORT}ms) + TE curto (≤${LIMITS.TE_SHORT}ms)
+            `;
+            imageContainer.appendChild(warningDiv);
+            return;
+        }
+        
+        let key = weighting;
+        if (key.includes("STIR")) key = "STIR";
+        else if (key.includes("FLAIR")) key = "FLAIR";
+        else if (key.includes("T2*")) key = "T2*";
+        else if (key.includes("T1")) key = "T1";
+        else if (key.includes("T2")) key = "T2";
+        else if (key.includes("DP")) key = "DP";
+        
+        let imageName = null;
+        if (imageMap[plane] && imageMap[plane][key]) {
+            imageName = imageMap[plane][key];
+        }
+        
+        if (imageName) {
+            const imagePath = imageName + imageExtension;
+            rmImage.src = imagePath;
+            rmImage.alt = `RM - ${plane} - ${weighting}`;
+            rmImage.onerror = () => {
+                rmImage.style.display = 'none';
+                const fallbackDiv = document.createElement('div');
+                fallbackDiv.className = 'fallback-text';
+                fallbackDiv.innerHTML = `⚠️ Imagem não encontrada: <strong>${imagePath}</strong><br><br>Coloque a imagem na mesma pasta do simulador.`;
+                imageContainer.appendChild(fallbackDiv);
+            };
+            rmImage.onload = () => {
+                rmImage.style.display = 'block';
+            };
+            rmImage.style.display = 'block';
+        } else {
+            rmImage.style.display = 'none';
+            const fallbackDiv = document.createElement('div');
+            fallbackDiv.className = 'fallback-text';
+            fallbackDiv.innerHTML = `📂 Nenhuma imagem definida para: ${weighting}`;
+            imageContainer.appendChild(fallbackDiv);
+        }
+    }
+
+    function updateFullSimulation() {
+        updateNumericDisplay();
+        updateControlsEnable();
+        const { weighting, explanation, sequenceName, idealParams, isInvalid } = determineContrastAndDescription();
+        
+        if (isInvalid) {
+            contrastLabel.innerHTML = `⚠️ PARÂMETROS INVÁLIDOS`;
+            fullDescription.innerHTML = `
+                <strong>🧬 Sequência:</strong> ${sequenceName}<br>
+                <strong>📘 Explicação:</strong> ${explanation}<br>
+                <strong>🎓 Parâmetros ideais:</strong> ${idealParams}<br>
+                <strong>🖼️ Plano:</strong> ${currentPlane.toUpperCase()}
+            `;
+        } else {
+            contrastLabel.innerHTML = `⚖️ Ponderação: ${weighting}`;
+            fullDescription.innerHTML = `
+                <strong>🧬 Sequência:</strong> ${sequenceName}<br>
+                <strong>📘 Interpretação:</strong> ${explanation}<br>
+                <strong>🎓 Parâmetros ideais:</strong> ${idealParams}<br>
+                <strong>🖼️ Plano:</strong> ${currentPlane.toUpperCase()}
+            `;
+        }
+        
+        updateImage(currentPlane, weighting, isInvalid);
+    }
+    
+    function resetTypical() {
+        const seq = seqSelect.value;
+        if (seq === 'SE') { trSlider.value = 550; teSlider.value = 20; tiSlider.value = 150; flipSlider.value = 30; }
+        else if (seq === 'GRE') { trSlider.value = 350; teSlider.value = 15; flipSlider.value = 25; tiSlider.value = 150; }
+        else { trSlider.value = 2200; teSlider.value = 20; tiSlider.value = 150; flipSlider.value = 30; }
+        updateFullSimulation();
+    }
+    
+    function setActivePlaneButton(activeBtn) {
+        [btnAxial, btnSagital, btnCoronal].forEach(btn => btn.classList.remove('active'));
+        activeBtn.classList.add('active');
+    }
+    
+    btnAxial.addEventListener('click', () => { currentPlane = "axial"; setActivePlaneButton(btnAxial); updateFullSimulation(); });
+    btnSagital.addEventListener('click', () => { currentPlane = "sagital"; setActivePlaneButton(btnSagital); updateFullSimulation(); });
+    btnCoronal.addEventListener('click', () => { currentPlane = "coronal"; setActivePlaneButton(btnCoronal); updateFullSimulation(); });
+    
+    seqSelect.addEventListener('change', () => { resetTypical(); updateFullSimulation(); });
+    trSlider.addEventListener('input', updateFullSimulation);
+    teSlider.addEventListener('input', updateFullSimulation);
+    tiSlider.addEventListener('input', updateFullSimulation);
+    flipSlider.addEventListener('input', updateFullSimulation);
+    resetBtn.addEventListener('click', resetTypical);
+    
+    // Inicialização
+    updateControlsEnable();
+    updateFullSimulation();
+</script>
+</body>
+</html>
